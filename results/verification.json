@@ -1,0 +1,309 @@
+{
+  "verdict": "PASS",
+  "generated_at": "2026-12-11T01:20:27+00:00",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+  "seconds": 51.1,
+  "counts": {
+    "passed": 34,
+    "failed": 0,
+    "skipped": 0,
+    "total": 34
+  },
+  "arguments": {
+    "days": 150,
+    "refresh": false,
+    "skip_eval": false,
+    "quick": false
+  },
+  "knowledge_base": {
+    "entities": 99,
+    "triples_total": 661,
+    "triples_asserted": 341,
+    "triples_derived": 320,
+    "rules": 14,
+    "predicates": 17,
+    "items": 24,
+    "fixpoint_iterations": 6
+  },
+  "bayesian_network": {
+    "nodes": 79,
+    "edges": 106,
+    "max_parents": 3,
+    "cpt_entries": 1488
+  },
+  "checks": [
+    {
+      "section": "A. ENVIRONMENT",
+      "name": "Python version",
+      "status": "PASS",
+      "detail": "Python 3.13.18 (requires >= 3.10)",
+      "evidence": "",
+      "seconds": 3.4639999739738414e-06
+    },
+    {
+      "section": "A. ENVIRONMENT",
+      "name": "Required dependencies",
+      "status": "PASS",
+      "detail": "core dependencies present (numpy 2.5.3, pandas 3.0.5, yaml 6.0.3)",
+      "evidence": "",
+      "seconds": 0.2732870919999755
+    },
+    {
+      "section": "A. ENVIRONMENT",
+      "name": "Package imports",
+      "status": "PASS",
+      "detail": "counterpoint 1.0.0 imports cleanly",
+      "evidence": "",
+      "seconds": 0.023188910999976997
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "KR: >= 30 entities and >= 10 rules",
+      "status": "PASS",
+      "detail": "Knowledge representation meets the stated minimums",
+      "evidence": "entities 99 (>= 30 required)\nrules 14 (>= 10 required)\ntriples 661 (320 derived by forward chaining)",
+      "seconds": 0.00044903100001647545
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "KR: inference, not lookup",
+      "status": "PASS",
+      "detail": "KB performs multi-hop inference, not lookup",
+      "evidence": "almond_croissant --unsafe_for--> nut   [by R02_item_allergen_propagation]\n  almond_croissant --contains--> marzipan   [asserted fact]\n  marzipan --has_allergen--> nut   [by R01_allergen_inheritance]\n    marzipan --is_a--> nut_derivative   [asserted fact]\n    nut_derivative --has_allergen--> nut   [asserted fact]",
+      "seconds": 0.00039033600000948354
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "BN: >= 6 nodes with justified structure",
+      "status": "PASS",
+      "detail": "Bayesian network meets the stated minimums",
+      "evidence": "nodes 79 (>= 6 required), edges 106, max parents 3, CPT entries 1488",
+      "seconds": 3.1452999962766626e-05
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "BN: CPT sources documented",
+      "status": "PASS",
+      "detail": "Every CPT records its provenance",
+      "evidence": "prior: 79 nodes",
+      "seconds": 5.3906999994524085e-05
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "Planning: >= 3 competing goals",
+      "status": "PASS",
+      "detail": "Planner has at least three competing goals",
+      "evidence": "13 goals (>= 3 required) of 3 kinds: catering, restock, serve\n13 actions, 9 resource pools",
+      "seconds": 0.00014326100000516817
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "Planning: resource constraint binds",
+      "status": "PASS",
+      "detail": "Resource constraint genuinely binds",
+      "evidence": "staff-seconds demanded 2,945 vs available 2,100 (1.40x oversubscribed)",
+      "seconds": 1.3600999977825268e-05
+    },
+    {
+      "section": "B. COMPONENT MINIMUMS REQUIRED BY THE BRIEF",
+      "name": "Search: informed + uninformed implemented",
+      "status": "PASS",
+      "detail": "Both an informed and an uninformed search are implemented",
+      "evidence": "informed   astar:order_wait: 98 nodes, cost 167.5s, 2 ms\nuninformed ucs: 258 nodes, cost 167.5s, 2 ms",
+      "seconds": 0.137714533999997
+    },
+    {
+      "section": "C. HAND-OFFS  (payload crosses AND changes the consumer)",
+      "name": "H1  KR -> Bayesian network",
+      "status": "PASS",
+      "detail": "H1 KR -> BN: KB tags determine the network's edges",
+      "evidence": "with KB tags   : parents ('FootTraffic', 'DayType', 'Weather'), 81 CPT entries\ntags removed   : parents ('FootTraffic',), 9 CPT entries",
+      "seconds": 0.006775603999983559
+    },
+    {
+      "section": "C. HAND-OFFS  (payload crosses AND changes the consumer)",
+      "name": "H2  KR -> planner",
+      "status": "PASS",
+      "detail": "H2 KR -> planner: derived tags decide which goals exist",
+      "evidence": "8 restock goals, all from the KB's 8 derived restockable items\n16 items deliberately excluded by rules R07/R08",
+      "seconds": 4.1447999990396056e-05
+    },
+    {
+      "section": "C. HAND-OFFS  (payload crosses AND changes the consumer)",
+      "name": "H3  Bayesian network -> planner",
+      "status": "PASS",
+      "detail": "H3 BN -> planner: posteriors change what is committed",
+      "evidence": "scenario: cold_wet, event=none\nflat KB utilities  -> restock ['baguette', 'cinnamon_roll', 'ham_cheese_croissant']\nBN posteriors      -> restock ['baguette', 'ham_cheese_croissant', 'spinach_feta_roll']",
+      "seconds": 0.1914475080000102
+    },
+    {
+      "section": "C. HAND-OFFS  (payload crosses AND changes the consumer)",
+      "name": "H4  planner -> A* sequencer",
+      "status": "PASS",
+      "detail": "H4 planner -> search: commitments define the search space",
+      "evidence": "planner committed 4 orders -> 7 work items\ndropping one commitment -> 5 work items (the search space shrinks)",
+      "seconds": 0.11937107700003935
+    },
+    {
+      "section": "C. HAND-OFFS  (payload crosses AND changes the consumer)",
+      "name": "H5  A* sequencer -> planner  (FEEDBACK)",
+      "status": "PASS",
+      "detail": "H5 search -> planner: infeasibility forces a better plan",
+      "evidence": "feedback ON : 1 replans, longest wait 285s, feasible=True\nfeedback OFF: 0 replans, longest wait 470s, feasible=False\nall 5 queued orders still served (no customer sacrificed)",
+      "seconds": 0.24909227699998837
+    },
+    {
+      "section": "C. HAND-OFFS  (payload crosses AND changes the consumer)",
+      "name": "H6  A* sequencer -> Bayesian network",
+      "status": "PASS",
+      "detail": "H6 search -> BN: quoted wait becomes evidence",
+      "evidence": "P(abandon | 30s quoted)  = 0.040\nP(abandon | 600s quoted) = 0.280\nquoted wait is the schedule's longest wait (255s)",
+      "seconds": 0.07430122599998867
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "BN: variable elimination vs exhaustive enumeration",
+      "status": "PASS",
+      "detail": "Variable elimination matches exhaustive enumeration (worst difference 1.11e-16)",
+      "evidence": "P(Rain|-) VE 0.500000 vs enumeration 0.500000\nP(Rain|{'WetGrass': 'yes'}) VE 0.707928 vs enumeration 0.707928\nP(Rain|{'WetGrass': 'yes', 'Sprinkler': 'yes'}) VE 0.320388 vs enumeration 0.320388\nP(Cloudy|{'WetGrass': 'yes'}) VE 0.575800 vs enumeration 0.575800",
+      "seconds": 0.0009240530000056424
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "BN: explaining-away behaviour",
+      "status": "PASS",
+      "detail": "Network reproduces explaining-away (a known qualitative behaviour)",
+      "evidence": "P(rain|wet) = 0.7079 -> P(rain|wet, sprinkler) = 0.3204",
+      "seconds": 0.00022713100003102227
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "Search: A* optimal (agrees with uninformed search)",
+      "status": "PASS",
+      "detail": "A* reaches the same optimal cost as uninformed search, expanding 2.6x fewer nodes",
+      "evidence": "A*  cost 167.50s, 98 nodes\nUCS cost 167.50s, 258 nodes",
+      "seconds": 5.261000012524164e-06
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "Search: heuristic admissible on sampled instances",
+      "status": "PASS",
+      "detail": "Heuristic never exceeded the true optimal cost on 8 instances",
+      "evidence": "admissibility violations: 0\ntightest observed h/optimal ratio: 1.000 (1.0 would be a perfect heuristic)",
+      "seconds": 0.006721679999998287
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "Search: A* never loses to the FIFO baseline",
+      "status": "PASS",
+      "detail": "A* never loses to FIFO on the metric it optimises",
+      "evidence": "wins 9, ties 11, losses 0 (losses must be 0)",
+      "seconds": 0.0649937289999798
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "Planning: branch and bound >= greedy",
+      "status": "PASS",
+      "detail": "Branch and bound never scores below greedy",
+      "evidence": "branch and bound 663.09 (8 goals, optimal=True)\ngreedy density   663.09 (8 goals)",
+      "seconds": 0.0756570819999638
+    },
+    {
+      "section": "D. ALGORITHMIC CORRECTNESS (checked against references)",
+      "name": "Portability: same rules, different domain",
+      "status": "PASS",
+      "detail": "A second business runs on the same rules, no code change",
+      "evidence": "cafe: 24 items, 320 derived facts\ndeli: 8 items, 83 derived facts\nidentical rule set: True",
+      "seconds": 0.048086683999997604
+    },
+    {
+      "section": "E. SAFETY INVARIANT  (no acceptable trade-off)",
+      "name": "No unsafe recommendation is ever returned",
+      "status": "PASS",
+      "detail": "No unsafe recommendation across 6 allergens (36 recommendations checked)",
+      "evidence": "",
+      "seconds": 0.4533007370000064
+    },
+    {
+      "section": "E. SAFETY INVARIANT  (no acceptable trade-off)",
+      "name": "Conditional safety is universal, not existential",
+      "status": "PASS",
+      "detail": "Substitution relief requires EVERY allergen source to be swappable",
+      "evidence": "latte     (milk only, substitutable) -> safe_with_substitution\ncroissant (milk + butter, butter not) -> unsafe",
+      "seconds": 2.9249000021991378e-05
+    },
+    {
+      "section": "E. SAFETY INVARIANT  (no acceptable trade-off)",
+      "name": "Fails closed on an uncharacterised ingredient",
+      "status": "PASS",
+      "detail": "An uncharacterised ingredient yields UNKNOWN, never SAFE",
+      "evidence": "verdict unknown, servable=False\nCannot confirm -- no allergen record for: unlisted_syrup. Ask a staff member.",
+      "seconds": 0.05583175000003848
+    },
+    {
+      "section": "E. SAFETY INVARIANT  (no acceptable trade-off)",
+      "name": "Allergen verdicts are auditable",
+      "status": "PASS",
+      "detail": "Every verdict exposes its derivation chain",
+      "evidence": "almond_croissant --unsafe_for--> nut   [by R02_item_allergen_propagation]\n  almond_croissant --contains--> marzipan   [asserted fact]\n  marzipan --has_allergen--> nut   [by R01_allergen_inheritance]\n    marzipan --is_a--> nut_derivative   [asserted fact]\n    nut_derivative --has_allergen--> nut   [asserted fact]",
+      "seconds": 7.111700000450583e-05
+    },
+    {
+      "section": "F. AUTOMATED TEST SUITE",
+      "name": "pytest tests/ (includes one test per hand-off)",
+      "status": "PASS",
+      "detail": "All tests pass",
+      "evidence": "........................................................................ [ 54%]\n............................................................             [100%]",
+      "seconds": 48.881392738000045
+    },
+    {
+      "section": "G. END-TO-END EXECUTION  (the brief's one-command requirement)",
+      "name": "Pipeline in one call",
+      "status": "PASS",
+      "detail": "Full pipeline runs in a single call (73 ms)",
+      "evidence": "6 recommendations, 24 posteriors, 8 goals committed, 7 items scheduled\nFoot traffic is most likely medium (45% confidence). Highest stockout risk: Butter croissant at 65%. Plan commits to restocking: Spinach & feta roll, Ham & cheese croissant, Baguette. astar:order_wait schedules 7 items, longest wait 255s (within the service level).",
+      "seconds": 0.07316152500004591
+    },
+    {
+      "section": "G. END-TO-END EXECUTION  (the brief's one-command requirement)",
+      "name": "Command-line entry point",
+      "status": "PASS",
+      "detail": "`python run_pipeline.py` completes successfully",
+      "evidence": "62 lines of output, exit code 0",
+      "seconds": 0.24698941200006175
+    },
+    {
+      "section": "H. EVALUATION vs A SIMPLER BASELINE",
+      "name": "A* reduces customer wait vs FIFO",
+      "status": "PASS",
+      "detail": "A* significantly reduces customer wait in 3/3 regimes",
+      "evidence": "quiet   full - FIFO =   -1.45s  CI(-2.41, -0.48)  A* significantly faster\nnormal  full - FIFO =   -3.53s  CI(-4.46, -2.59)  A* significantly faster\nrush    full - FIFO =   -7.53s  CI(-8.69, -6.37)  A* significantly faster",
+      "seconds": 0.02563642899997376
+    },
+    {
+      "section": "H. EVALUATION vs A SIMPLER BASELINE",
+      "name": "H5 feedback reduces service-level breaches",
+      "status": "PASS",
+      "detail": "Feedback loop lowers the rush breach rate (0.0400 -> 0.0067)",
+      "evidence": "quiet   full 0.0000   no_feedback 0.0067   naive 0.0000\nnormal  full 0.0000   no_feedback 0.0133   naive 0.0067\nrush    full 0.0067   no_feedback 0.0400   naive 0.0400",
+      "seconds": 0.003932556999984627
+    },
+    {
+      "section": "H. EVALUATION vs A SIMPLER BASELINE",
+      "name": "Zero unsafe recommendations across the sweep",
+      "status": "PASS",
+      "detail": "Zero allergen-unsafe recommendations across 2700 runs",
+      "evidence": "",
+      "seconds": 6.089500004691217e-05
+    },
+    {
+      "section": "H. EVALUATION vs A SIMPLER BASELINE",
+      "name": "Honest baseline comparison reported",
+      "status": "PASS",
+      "detail": "Baseline comparison present and reported (see README 'Headline results')",
+      "evidence": "quiet   full - naive =    -1.09  CI(  -5.25,   +3.07)  not distinguishable\nnormal  full - naive =    -6.29  CI( -12.16,   -0.43)  naive baseline significantly BETTER\nrush    full - naive =   -13.20  CI( -21.74,   -4.65)  naive baseline significantly BETTER",
+      "seconds": 0.02164544200002183
+    }
+  ]
+}

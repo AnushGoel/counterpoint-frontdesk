@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Counterpoint :: operating parameters
+#
+# Separated from priors.yaml on purpose. priors.yaml holds beliefs about the
+# WORLD (how likely is a busy morning); this file holds facts about the
+# BUSINESS (how long a restock run takes, what the margin is). They change for
+# different reasons and on different timescales, and the sensitivity analysis
+# treats them differently: a prior is uncertain, a margin is simply looked up.
+#
+# Every figure here is a stand-in for something a real cafe would supply from
+# its own books. They are plausible for a small Canadian bakery-cafe; none of
+# them is measured. Treated as measured, they would be the weakest link in the
+# whole system -- which is why the evaluation reports how much the final
+# decision moves when they move.
+# ---------------------------------------------------------------------------
+
+economics:
+  gross_margin: 0.65          # fraction of price that is contribution
+  waste_fraction: 0.80        # share of unsold perishable stock written off
+  abandon_cost_multiplier: 1.4  # a walked customer costs more than one sale
+
+labour:
+  restock_seconds: 180        # pull stock from the back and face the case
+  catering_prep_seconds: 900  # assemble and box a catering order
+  serve_overhead_seconds: 15  # per order, on top of per-item service time
+  # Fraction of the remaining service window one person can actually spend on
+  # planned work. The rest goes to cleaning, cash, questions and interruption.
+  productive_fraction: 0.70
+  # The planning horizon is the time left before the peak, not the whole
+  # service window: stock that arrives in the case after the rush has started
+  # has missed the thing it was for. This floor keeps a usable horizon when
+  # the system is consulted at or after the peak.
+  planning_horizon_floor_minutes: 15
+
+goals:
+  # Base utility of serving a queued order, before the order's own value.
+  # High enough that the planner never trades a waiting customer for a restock
+  # run: a cafe that abandons its queue to face the case has bigger problems
+  # than this system can solve.
+  serve_base_utility: 100.0
+  serve_value_weight: 1.0     # plus this times the order's dollar value
+  catering_utility: 160.0
+  catering_deadline_minute: 210
+  # Restock utility is NOT set here -- it is computed from the Bayesian
+  # network's stockout posterior in hand-off H3. See
+  # counterpoint.planning.domain.reweight_goals.
+  restock_units: 10
+
+service:
+  # Replans triggered by an infeasible schedule (hand-off H5) before the
+  # pipeline gives up and ships the best plan it has.
+  max_replans: 3
+  # Work items handed to A* in one go. Above this the search is capped and the
+  # pipeline degrades to FIFO rather than hanging the terminal mid-rush.
+  max_work_items_for_search: 12

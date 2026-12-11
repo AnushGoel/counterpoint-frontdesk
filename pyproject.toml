@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "counterpoint"
+version = "1.0.0"
+description = "An integrated AI decision system for a counter-service front desk (AAI6600)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.50", "altair>=5.0", "matplotlib>=3.8"]
+dev = ["pytest>=8.0", "nbformat>=5.9", "nbconvert>=7.0", "jupyterlab>=4.0", "ipykernel>=6.29"]
+
+[project.scripts]
+counterpoint = "run_pipeline:main"
+
+[tool.setuptools.packages.find]
+include = ["counterpoint*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: interface tests that re-execute the whole app script"]
+filterwarnings = ["ignore::DeprecationWarning"]

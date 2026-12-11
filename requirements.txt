@@ -1,0 +1,8 @@
+# Runtime dependencies. Pinned loosely so Streamlit Community Cloud resolves
+# cleanly; the core AI components depend only on numpy and PyYAML.
+numpy>=1.26
+pandas>=2.0
+PyYAML>=6.0
+streamlit>=1.50
+altair>=5.0
+matplotlib>=3.8

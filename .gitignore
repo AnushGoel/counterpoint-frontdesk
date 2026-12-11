@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.idea/
+.vscode/
+*.egg-info/
+build/
+dist/
+# Generated scratch data. Regenerate with:
+#   python run_pipeline.py --generate-data
+data/*.csv
+!data/.gitkeep
+
+# results/ is deliberately NOT ignored. It holds the saved verification report
+# and the cached evaluation sweep, so a marker can read our results without
+# running anything, and `python verify.py` finishes in seconds instead of
+# minutes. Regenerate with `python verify.py --refresh`.
+
+# Result bundles produced by the notebook's download cell.
+counterpoint-results-*.zip

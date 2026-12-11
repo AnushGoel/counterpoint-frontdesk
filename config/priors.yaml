@@ -1,0 +1,161 @@
+# ---------------------------------------------------------------------------
+# Counterpoint :: Bayesian network priors
+#
+# WHY THIS FILE EXISTS
+# Hand-writing a 27-row conditional probability table invites two failure
+# modes: rows that do not sum to one, and numbers nobody can defend. Instead,
+# every CPT below is *generated* from a small set of interpretable parameters
+# by an ordered-logit (proportional-odds) model:
+#
+#     s        = sum of the additive weights for the parent configuration
+#     P(Y<=k)  = sigmoid(cutpoint_k - s)
+#
+# This guarantees valid rows by construction, makes each parameter a statement
+# a cafe owner can agree or disagree with ("a farmers' market lifts traffic
+# about as much as a weekend"), and gives the sensitivity analysis a small
+# number of meaningful knobs to turn.
+#
+# PROVENANCE. These are documented expert-judgement priors, elicited from
+# published small-retail footfall patterns and the authors' own assumptions.
+# They are the FALLBACK. When a POS history is supplied, the item-demand CPTs
+# are re-estimated from counts (see counterpoint/bayes/learn.py) and the node's
+# `source` field records the sample size. Anything still marked "prior" in the
+# report's CPT-source table was never touched by data, and should be read with
+# the corresponding scepticism.
+# ---------------------------------------------------------------------------
+
+# Latent-score cutpoints for the three-level ordinal variables.
+# Lower cutpoints shift mass toward the higher levels.
+foot_traffic:
+  cutpoints: [-0.90, 0.80]
+  day_type:
+    weekday: 0.00
+    weekend: 0.45
+    holiday: -0.35
+  weather:
+    cold_wet: -0.40
+    mild: 0.00
+    warm_sunny: 0.50
+  local_event:
+    none: 0.00
+    market: 0.80
+    conference: 0.55
+
+queue_depth:
+  cutpoints: [-0.60, 1.00]
+  foot_traffic:
+    low: -0.80
+    medium: 0.20
+    high: 1.30
+
+# Item-level demand. `foot_traffic` always applies. The other blocks apply
+# ONLY when the knowledge base has derived the corresponding bn_parent edge
+# (rules R10-R12), which is hand-off H1 in action: retag an item in the domain
+# YAML and both the network structure and the row count below change.
+item_demand:
+  cutpoints: [-0.70, 0.90]
+  foot_traffic:
+    low: -1.00
+    medium: 0.00
+    high: 1.10
+  day_type:            # applied to commute_driven items
+    weekday: 0.35
+    weekend: -0.20
+    holiday: -0.40
+  local_event:         # applied to treat_driven items
+    none: 0.00
+    market: 0.60
+    conference: 0.40
+  weather_by_category: # applied to weather_sensitive items
+    hot_drink:
+      cold_wet: 0.70
+      mild: 0.00
+      warm_sunny: -0.60
+    default:
+      cold_wet: -0.20
+      mild: 0.00
+      warm_sunny: 0.25
+
+# P(stockout before the peak ends = yes | demand level, stock cover).
+# Cover bands come from stock/par: tight < 0.35 <= adequate < 0.80 <= ample.
+# Note the deliberate non-zero floor at (low demand, ample cover): a model that
+# says "impossible" leaves no room for the morning a tour bus arrives.
+stockout:
+  high:
+    tight: 0.92
+    adequate: 0.55
+    ample: 0.12
+  medium:
+    tight: 0.68
+    adequate: 0.24
+    ample: 0.04
+  low:
+    tight: 0.30
+    adequate: 0.07
+    ample: 0.01
+
+# P(customer abandons the queue = yes | queue depth, quoted wait).
+# Consumed after scheduling: the A* quoted wait becomes evidence here, which
+# is hand-off H6.
+abandon:
+  short:
+    short: 0.02
+    medium: 0.05
+    long: 0.14
+  medium:
+    short: 0.04
+    medium: 0.11
+    long: 0.28
+  long:
+    short: 0.09
+    medium: 0.22
+    long: 0.46
+
+# Prior over the three evidence roots, used when a root is unobserved.
+root_priors:
+  day_type:
+    weekday: 0.714
+    weekend: 0.250
+    holiday: 0.036
+  weather:
+    cold_wet: 0.40
+    mild: 0.40
+    warm_sunny: 0.20
+  local_event:
+    none: 0.80
+    market: 0.12
+    conference: 0.08
+  quoted_wait:
+    short: 0.50
+    medium: 0.35
+    long: 0.15
+  cover:
+    tight: 0.25
+    adequate: 0.45
+    ample: 0.30
+
+# Discretisation thresholds. Kept with the priors because changing a threshold
+# changes what every CPT row *means*.
+bands:
+  cover:
+    tight_below: 0.35
+    adequate_below: 0.80
+  quoted_wait_seconds:
+    short_below: 180
+    medium_below: 360
+  demand_units:        # units sold in the window, for learning from POS data
+    low_below: 6
+    medium_below: 14
+  queue_depth:         # customers waiting
+    short_below: 3
+    medium_below: 7
+
+# Representative unit counts per demand band, used to turn an ordinal
+# posterior back into an expected-units figure for the planner's waste term.
+# These are band midpoints, so expected_units is a coarse estimate by
+# construction -- the evaluation reports that as a known limitation rather
+# than dressing it up as a point forecast.
+demand_units_representative:
+  low: 3.0
+  medium: 10.0
+  high: 20.0

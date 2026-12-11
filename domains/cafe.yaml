@@ -1,0 +1,588 @@
+# ---------------------------------------------------------------------------
+# Counterpoint :: cafe domain knowledge base
+#
+# This file IS the knowledge base. No domain facts are hardcoded in Python.
+# Swapping this file for `deli.yaml` retargets the whole system -- see
+# docs/architecture.md, "Domain portability".
+#
+# Scale (AAI6600 minimum: >=30 facts/entities, >=10 rules or typed relations):
+#   entities       : 24 menu items + 35 ingredients + 6 allergens + 5 stations
+#   typed relations: contains, is_a, has_allergen, substitutes_for, pairs_with,
+#                    served_at, has_tag, in_category  (8 predicate types)
+#   production rules: 12 forward-chaining rules (see `rules:` below)
+# ---------------------------------------------------------------------------
+domain: cafe
+display_name: "Corner Bakery & Cafe -- front desk"
+version: "1.0.0"
+
+meta:
+  decision_maker: "Front-of-house staff member working the counter during the morning rush"
+  service_window: "06:30-11:00"
+  peak_start_minute: 120      # minutes after open; 08:30
+  service_level_seconds: 300  # a quoted wait above this is a service-level breach
+  staff_count: 2
+  currency: "CAD"
+
+# --- allergens tracked by the system -----------------------------------------
+# `fail_closed: true` means: if the KB cannot PROVE an item is safe, it is
+# reported as "cannot confirm", never as safe. See docs/ethics_and_limitations.md
+allergens:
+  - id: gluten
+    label: Gluten
+    fail_closed: true
+  - id: dairy
+    label: Dairy
+    fail_closed: true
+  - id: egg
+    label: Egg
+    fail_closed: true
+  - id: nut
+    label: Tree nut / peanut
+    fail_closed: true
+  - id: sesame
+    label: Sesame
+    fail_closed: true
+  - id: soy
+    label: Soy
+    fail_closed: true
+
+# --- taxonomy: is_a edges, used by rule R01 for allergen inheritance ---------
+taxonomy:
+  almond_flour: nut_derivative
+  marzipan: nut_derivative
+  hazelnut_paste: nut_derivative
+  walnut: nut_derivative
+  pistachio: nut_derivative
+  wheat_flour: gluten_grain
+  rye_flour: gluten_grain
+  barley_malt: gluten_grain
+  sourdough_starter: gluten_grain   # flour + water: a real gluten source
+  butter: dairy_product
+  milk: dairy_product
+  cream: dairy_product
+  feta: dairy_product
+  cheddar: dairy_product
+  mascarpone: dairy_product
+
+# --- base allergen facts: asserted on classes where possible, so the rule
+#     engine does the inheritance work rather than the data author ------------
+ingredient_allergens:
+  nut_derivative: [nut]
+  gluten_grain: [gluten]
+  dairy_product: [dairy]
+  egg: [egg]
+  sesame_seed: [sesame]
+  soy_milk: [soy]
+  tahini: [sesame]
+
+# --- affirmative clearance ---------------------------------------------------
+# An ingredient is treated as allergen-free ONLY if it is listed here. An
+# ingredient that is neither in `ingredient_allergens` nor here is
+# *uncharacterised*, and rule R13 taints every item containing it so the system
+# answers "cannot confirm" instead of "safe". Closed-world absence must never
+# be read as a safety guarantee -- see docs/ethics_and_limitations.md.
+#
+# Note: oat_milk is cleared here as a modelling simplification. A real
+# deployment must represent oat gluten cross-contamination explicitly.
+allergen_free:
+  - sugar
+  - dark_chocolate
+  - cocoa
+  - poppy_seed
+  - spinach
+  - ham
+  - cinnamon
+  - blueberry
+  - banana
+  - carrot
+  - lemon
+  - matcha
+  - chai_spice
+  - espresso_beans
+  - oat_milk
+  - yeast
+
+# --- stations: where work physically happens; `parallel` = concurrent slots --
+stations:
+  - id: counter
+    name: "Counter / display case"
+    parallel: 1
+    changeover_seconds: 0
+  - id: bar
+    name: "Espresso bar"
+    parallel: 1
+    changeover_seconds: 20     # grinder purge when switching decaf/regular
+  - id: steam
+    name: "Steam wand"
+    parallel: 1
+    changeover_seconds: 15     # purge + wipe between milk types
+  - id: oven
+    name: "Reheat oven"
+    parallel: 2
+    changeover_seconds: 45     # temperature change between item classes
+  - id: prep
+    name: "Back prep bench"
+    parallel: 1
+    changeover_seconds: 0
+
+# --- ingredients -------------------------------------------------------------
+ingredients:
+  - {id: wheat_flour,     name: "Wheat flour"}
+  - {id: rye_flour,       name: "Rye flour"}
+  - {id: barley_malt,     name: "Barley malt"}
+  - {id: butter,          name: "Butter"}
+  - {id: milk,            name: "Whole milk"}
+  - {id: cream,           name: "Cream"}
+  - {id: egg,             name: "Egg"}
+  - {id: sugar,           name: "Sugar"}
+  - {id: yeast,           name: "Yeast"}
+  - {id: sourdough_starter, name: "Sourdough starter"}
+  - {id: almond_flour,    name: "Almond flour"}
+  - {id: marzipan,        name: "Marzipan"}
+  - {id: hazelnut_paste,  name: "Hazelnut paste"}
+  - {id: walnut,          name: "Walnut"}
+  - {id: pistachio,       name: "Pistachio"}
+  - {id: dark_chocolate,  name: "Dark chocolate"}
+  - {id: cocoa,           name: "Cocoa"}
+  - {id: sesame_seed,     name: "Sesame seed"}
+  - {id: tahini,          name: "Tahini"}
+  - {id: poppy_seed,      name: "Poppy seed"}
+  - {id: spinach,         name: "Spinach"}
+  - {id: feta,            name: "Feta"}
+  - {id: cheddar,         name: "Cheddar"}
+  - {id: ham,             name: "Ham"}
+  - {id: mascarpone,      name: "Mascarpone"}
+  - {id: cinnamon,        name: "Cinnamon"}
+  - {id: blueberry,       name: "Blueberry"}
+  - {id: banana,          name: "Banana"}
+  - {id: carrot,          name: "Carrot"}
+  - {id: lemon,           name: "Lemon"}
+  - {id: matcha,          name: "Matcha"}
+  - {id: chai_spice,      name: "Chai spice"}
+  - {id: espresso_beans,  name: "Espresso beans"}
+  - {id: oat_milk,        name: "Oat milk"}
+  - {id: soy_milk,        name: "Soy milk"}
+
+# --- dairy substitutions: drive rule R06 (conditional safety) ----------------
+substitutable_for:
+  milk: [oat_milk, soy_milk]
+  cream: [oat_milk]
+
+# --- menu items --------------------------------------------------------------
+# demand_tags are consumed by the Bayesian network builder (HAND-OFF 1):
+#   commute_driven    -> parent on DayType  (weekday commuters)
+#   weather_sensitive -> parent on Weather
+#   treat_driven      -> parent on LocalEvent / leisure foot traffic
+# service_seconds / station feed the A* sequencer (HAND-OFF 4).
+# par_level / shelf_life_hours feed the planner's restock goals (HAND-OFF 3).
+items:
+  # ---- pastries -------------------------------------------------------------
+  - id: croissant
+    name: "Butter croissant"
+    category: pastry
+    price: 4.25
+    ingredients: [wheat_flour, butter, milk, yeast]
+    station: counter
+    service_seconds: 25
+    shelf_life_hours: 8
+    par_level: 24
+    demand_tags: [commute_driven]
+  - id: pain_au_chocolat
+    name: "Pain au chocolat"
+    category: pastry
+    price: 4.75
+    ingredients: [wheat_flour, butter, milk, yeast, dark_chocolate]
+    station: counter
+    service_seconds: 25
+    shelf_life_hours: 8
+    par_level: 20
+    demand_tags: [commute_driven]
+  - id: almond_croissant
+    name: "Almond croissant"
+    category: pastry
+    price: 5.25
+    ingredients: [wheat_flour, butter, milk, egg, almond_flour, marzipan]
+    station: counter
+    service_seconds: 25
+    shelf_life_hours: 8
+    par_level: 12
+    demand_tags: [treat_driven]
+  - id: cinnamon_roll
+    name: "Cinnamon roll"
+    category: pastry
+    price: 5.00
+    ingredients: [wheat_flour, butter, milk, egg, sugar, cinnamon]
+    station: counter
+    service_seconds: 25
+    shelf_life_hours: 10
+    par_level: 14
+    demand_tags: [treat_driven]
+  - id: blueberry_muffin
+    name: "Blueberry muffin"
+    category: pastry
+    price: 4.00
+    ingredients: [wheat_flour, egg, sugar, blueberry, butter]
+    station: counter
+    service_seconds: 20
+    shelf_life_hours: 24
+    par_level: 16
+    demand_tags: [commute_driven]
+  - id: banana_bread
+    name: "Banana bread slice"
+    category: pastry
+    price: 4.50
+    ingredients: [wheat_flour, egg, sugar, banana, walnut]
+    station: counter
+    service_seconds: 20
+    shelf_life_hours: 36
+    par_level: 12
+    demand_tags: [treat_driven]
+  - id: financier
+    name: "Financier"
+    category: pastry
+    price: 3.75
+    ingredients: [almond_flour, egg, butter, sugar]
+    station: counter
+    service_seconds: 15
+    shelf_life_hours: 48
+    par_level: 10
+    demand_tags: [treat_driven]
+  - id: oat_scone
+    name: "Oat & raisin scone (vegan)"
+    category: pastry
+    price: 4.25
+    ingredients: [wheat_flour, oat_milk, sugar]
+    station: counter
+    service_seconds: 20
+    shelf_life_hours: 24
+    par_level: 10
+    demand_tags: [treat_driven]
+
+  # ---- savoury --------------------------------------------------------------
+  - id: ham_cheese_croissant
+    name: "Ham & cheese croissant"
+    category: savoury
+    price: 7.50
+    ingredients: [wheat_flour, butter, milk, ham, cheddar]
+    station: oven
+    service_seconds: 150
+    shelf_life_hours: 6
+    par_level: 10
+    demand_tags: [commute_driven]
+  - id: spinach_feta_roll
+    name: "Spinach & feta roll"
+    category: savoury
+    price: 7.00
+    ingredients: [wheat_flour, butter, spinach, feta, egg, sesame_seed]
+    station: oven
+    service_seconds: 150
+    shelf_life_hours: 6
+    par_level: 10
+    demand_tags: [commute_driven]
+  - id: veggie_focaccia
+    name: "Roast veg focaccia"
+    category: savoury
+    price: 8.50
+    ingredients: [wheat_flour, yeast, spinach, sesame_seed]
+    station: oven
+    service_seconds: 150
+    shelf_life_hours: 8
+    par_level: 8
+    demand_tags: [treat_driven]
+
+  # ---- bread ----------------------------------------------------------------
+  - id: sourdough_loaf
+    name: "Sourdough loaf"
+    category: bread
+    price: 9.00
+    ingredients: [wheat_flour, sourdough_starter]
+    station: counter
+    service_seconds: 40
+    shelf_life_hours: 48
+    par_level: 12
+    demand_tags: [treat_driven]
+  - id: seeded_rye
+    name: "Seeded rye loaf"
+    category: bread
+    price: 9.50
+    ingredients: [rye_flour, wheat_flour, sourdough_starter, sesame_seed, poppy_seed]
+    station: counter
+    service_seconds: 40
+    shelf_life_hours: 48
+    par_level: 8
+    demand_tags: [treat_driven]
+  - id: baguette
+    name: "Baguette"
+    category: bread
+    price: 5.50
+    ingredients: [wheat_flour, yeast, barley_malt]
+    station: counter
+    service_seconds: 30
+    shelf_life_hours: 12
+    par_level: 14
+    demand_tags: [commute_driven]
+
+  # ---- cakes ----------------------------------------------------------------
+  - id: carrot_cake
+    name: "Carrot cake slice"
+    category: cake
+    price: 6.50
+    ingredients: [wheat_flour, egg, sugar, carrot, walnut, mascarpone]
+    station: counter
+    service_seconds: 30
+    shelf_life_hours: 48
+    par_level: 10
+    demand_tags: [treat_driven]
+  - id: lemon_tart
+    name: "Lemon tart"
+    category: cake
+    price: 6.75
+    ingredients: [wheat_flour, butter, egg, sugar, lemon]
+    station: counter
+    service_seconds: 30
+    shelf_life_hours: 36
+    par_level: 8
+    demand_tags: [treat_driven]
+
+  # ---- hot drinks -----------------------------------------------------------
+  - id: espresso
+    name: "Espresso"
+    category: hot_drink
+    price: 3.00
+    ingredients: [espresso_beans]
+    station: bar
+    service_seconds: 45
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [commute_driven]
+  - id: americano
+    name: "Americano"
+    category: hot_drink
+    price: 3.75
+    ingredients: [espresso_beans]
+    station: bar
+    service_seconds: 50
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [commute_driven]
+  - id: drip_coffee
+    name: "Drip coffee"
+    category: hot_drink
+    price: 3.25
+    ingredients: [espresso_beans]
+    station: counter
+    service_seconds: 20
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [commute_driven, weather_sensitive]
+  - id: latte
+    name: "Latte"
+    category: hot_drink
+    price: 5.25
+    ingredients: [espresso_beans, milk]
+    station: steam
+    service_seconds: 95
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [commute_driven, weather_sensitive]
+  - id: cappuccino
+    name: "Cappuccino"
+    category: hot_drink
+    price: 5.00
+    ingredients: [espresso_beans, milk]
+    station: steam
+    service_seconds: 95
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [commute_driven, weather_sensitive]
+  - id: chai_latte
+    name: "Chai latte"
+    category: hot_drink
+    price: 5.50
+    ingredients: [chai_spice, milk]
+    station: steam
+    service_seconds: 90
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [weather_sensitive, treat_driven]
+  - id: matcha_latte
+    name: "Matcha latte"
+    category: hot_drink
+    price: 6.00
+    ingredients: [matcha, milk]
+    station: steam
+    service_seconds: 100
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [treat_driven]
+  - id: hot_chocolate
+    name: "Hot chocolate"
+    category: hot_drink
+    price: 5.25
+    ingredients: [cocoa, milk, cream]
+    station: steam
+    service_seconds: 90
+    shelf_life_hours: 0
+    par_level: 0
+    demand_tags: [weather_sensitive]
+
+# --- explicit pairings: used by the recommender to upsell coherently ---------
+pairs_with:
+  croissant: [drip_coffee, americano, latte]
+  pain_au_chocolat: [latte, cappuccino]
+  almond_croissant: [americano, drip_coffee]
+  cinnamon_roll: [drip_coffee, chai_latte]
+  ham_cheese_croissant: [americano, drip_coffee]
+  carrot_cake: [chai_latte, americano]
+  lemon_tart: [espresso, americano]
+
+# ---------------------------------------------------------------------------
+# PRODUCTION RULES
+#
+# Forward-chained to a fixpoint by counterpoint.kr.rules.RuleEngine.
+# Syntax: `if` is a conjunction of triple patterns; `?x` binds a variable;
+# a bare token matches itself. `then` asserts new triples under the bindings.
+# `not` (optional) is a negated conjunction evaluated under stratified
+# negation -- only over predicates derived in an earlier stratum.
+#
+# These 12 rules are the inference content of the KB; nothing below is a
+# Python special case.
+# ---------------------------------------------------------------------------
+rules:
+  - id: R01_allergen_inheritance
+    stratum: 0
+    comment: "An ingredient inherits the allergens of the class it belongs to."
+    if:
+      - ["?ing", is_a, "?cls"]
+      - ["?cls", has_allergen, "?a"]
+    then:
+      - ["?ing", has_allergen, "?a"]
+
+  - id: R02_item_allergen_propagation
+    stratum: 0
+    comment: "An item carries every allergen of every ingredient it contains."
+    if:
+      - ["?item", contains, "?ing"]
+      - ["?ing", has_allergen, "?a"]
+    then:
+      - ["?item", unsafe_for, "?a"]
+
+  - id: R03_category_membership
+    stratum: 0
+    comment: "Items belong to their category, and categories to the menu."
+    if:
+      - ["?item", in_category, "?cat"]
+    then:
+      - ["?cat", has_member, "?item"]
+
+  - id: R04a_unsubstitutable_source
+    stratum: 1
+    comment: >
+      Mark the item if it has at least ONE source of allergen A that cannot be
+      substituted away. Expressing the negative case is what lets R04b below
+      make a universally quantified claim using only stratified negation.
+    if:
+      - ["?item", contains, "?ing"]
+      - ["?ing", has_allergen, "?a"]
+    not:
+      - ["?ing", substitutable_by, "?alt"]
+    then:
+      - ["?item", has_unsubstitutable, "?a"]
+
+  - id: R04b_conditionally_safe
+    stratum: 2
+    comment: >
+      An item is safe ONLY WITH substitution when it carries allergen A and
+      EVERY source of A can be substituted. Never silently safe: the verdict
+      is reported as SAFE_WITH_SUBSTITUTION and names the swap.
+    if:
+      - ["?item", unsafe_for, "?a"]
+    not:
+      - ["?item", has_unsubstitutable, "?a"]
+    then:
+      - ["?item", conditionally_safe_for, "?a"]
+
+  - id: R05_vegan_candidate
+    stratum: 1
+    comment: "No dairy and no egg implies a vegan candidate (flagged, not asserted as certified)."
+    if:
+      - ["?item", in_category, "?cat"]
+    not:
+      - ["?item", unsafe_for, dairy]
+      - ["?item", unsafe_for, egg]
+    then:
+      - ["?item", has_tag, vegan_candidate]
+
+  - id: R06_same_category_substitute
+    stratum: 1
+    comment: "Two distinct items in one category substitute for each other."
+    if:
+      - ["?a", in_category, "?cat"]
+      - ["?b", in_category, "?cat"]
+    distinct: ["?a", "?b"]
+    then:
+      - ["?a", substitutes_for, "?b"]
+
+  - id: R07_perishable
+    stratum: 0
+    comment: "Short shelf life means the item must be sold the day it is made."
+    if:
+      - ["?item", shelf_life_band, short]
+    then:
+      - ["?item", has_tag, perishable]
+
+  - id: R08_restock_candidate
+    stratum: 1
+    comment: "Perishable display items are the ones a restock run can replenish."
+    if:
+      - ["?item", has_tag, perishable]
+      - ["?item", has_tag, display_item]
+    then:
+      - ["?item", has_tag, restockable]
+
+  - id: R09_bar_bottleneck
+    stratum: 0
+    comment: "Steam-wand drinks contend for a single shared resource."
+    if:
+      - ["?item", served_at, steam]
+    then:
+      - ["?item", has_tag, bottleneck_station]
+
+  - id: R10_weather_demand_parent
+    stratum: 0
+    comment: "HAND-OFF 1: tag drives a Weather parent edge in the Bayesian network."
+    if:
+      - ["?item", has_tag, weather_sensitive]
+    then:
+      - ["?item", bn_parent, Weather]
+
+  - id: R11_commute_demand_parent
+    stratum: 0
+    comment: "HAND-OFF 1: tag drives a DayType parent edge in the Bayesian network."
+    if:
+      - ["?item", has_tag, commute_driven]
+    then:
+      - ["?item", bn_parent, DayType]
+
+  - id: R12_event_demand_parent
+    stratum: 0
+    comment: "HAND-OFF 1: tag drives a LocalEvent parent edge in the Bayesian network."
+    if:
+      - ["?item", has_tag, treat_driven]
+    then:
+      - ["?item", bn_parent, LocalEvent]
+
+  - id: R13_uncharacterised_ingredient
+    stratum: 1
+    comment: >
+      FAIL-CLOSED. If an item contains an ingredient that is neither known to
+      carry an allergen nor affirmatively cleared, taint the item so safety
+      queries return UNKNOWN rather than SAFE. This rule is the difference
+      between "we have no record of nuts" and "this contains no nuts".
+    if:
+      - ["?item", contains, "?ing"]
+    not:
+      - ["?ing", has_allergen, "?a"]
+      - ["?ing", allergen_cleared, "true"]
+    then:
+      - ["?item", has_tag, unverified_ingredients]

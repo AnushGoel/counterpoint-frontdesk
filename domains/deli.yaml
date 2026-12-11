@@ -1,0 +1,132 @@
+# ---------------------------------------------------------------------------
+# Counterpoint :: deli domain knowledge base  (PORTABILITY PROOF)
+#
+# This file exists for one reason: to demonstrate that the four AI components
+# contain no cafe-specific logic. Running
+#
+#     python run_pipeline.py --domain domains/deli.yaml
+#
+# retargets the knowledge base, the Bayesian network structure, the planner's
+# action schemas and the A* station model onto a different business, with zero
+# Python changes.
+#
+# `rules_file` reuses the production rules from the cafe domain verbatim,
+# which is itself the claim under test: the RULES are domain-general for a
+# counter-service business; only the FACTS change.
+# ---------------------------------------------------------------------------
+domain: deli
+display_name: "Neighbourhood Deli -- front counter"
+version: "1.0.0"
+rules_file: cafe.yaml
+
+meta:
+  decision_maker: "Counter staff working the lunch rush"
+  service_window: "10:30-14:30"
+  peak_start_minute: 90
+  service_level_seconds: 420
+  staff_count: 2
+  currency: "CAD"
+
+allergens:
+  - {id: gluten, label: Gluten, fail_closed: true}
+  - {id: dairy,  label: Dairy,  fail_closed: true}
+  - {id: egg,    label: Egg,    fail_closed: true}
+  - {id: nut,    label: "Tree nut / peanut", fail_closed: true}
+  - {id: sesame, label: Sesame, fail_closed: true}
+  - {id: soy,    label: Soy,    fail_closed: true}
+
+taxonomy:
+  sourdough_roll: gluten_grain
+  ciabatta: gluten_grain
+  provolone: dairy_product
+  swiss: dairy_product
+  mayo: egg_product
+  pesto: nut_derivative
+
+ingredient_allergens:
+  gluten_grain: [gluten]
+  dairy_product: [dairy]
+  egg_product: [egg]
+  nut_derivative: [nut]
+  sesame_seed: [sesame]
+  soy_sauce: [soy]
+
+allergen_free:
+  - turkey
+  - pastrami
+  - hummus
+  - tomato
+  - lettuce
+  - lentil
+  - chicken_stock
+  - oat_milk
+
+stations:
+  - {id: counter, name: "Cold case",     parallel: 1, changeover_seconds: 0}
+  - {id: bar,     name: "Slicer",        parallel: 1, changeover_seconds: 60}
+  - {id: steam,   name: "Soup station",  parallel: 1, changeover_seconds: 10}
+  - {id: oven,    name: "Panini press",  parallel: 2, changeover_seconds: 30}
+  - {id: prep,    name: "Prep bench",    parallel: 1, changeover_seconds: 0}
+
+ingredients:
+  - {id: sourdough_roll, name: "Sourdough roll"}
+  - {id: ciabatta,       name: "Ciabatta"}
+  - {id: provolone,      name: "Provolone"}
+  - {id: swiss,          name: "Swiss cheese"}
+  - {id: turkey,         name: "Roast turkey"}
+  - {id: pastrami,       name: "Pastrami"}
+  - {id: hummus,         name: "Hummus"}
+  - {id: tahini,         name: "Tahini"}
+  - {id: mayo,           name: "Mayonnaise"}
+  - {id: pesto,          name: "Basil pesto"}
+  - {id: tomato,         name: "Tomato"}
+  - {id: lettuce,        name: "Lettuce"}
+  - {id: sesame_seed,    name: "Sesame seed"}
+  - {id: soy_sauce,      name: "Soy sauce"}
+  - {id: lentil,         name: "Lentil"}
+  - {id: chicken_stock,  name: "Chicken stock"}
+  - {id: oat_milk,       name: "Oat milk"}
+
+substitutable_for:
+  mayo: [hummus]
+  provolone: [hummus]
+
+items:
+  - {id: turkey_swiss, name: "Turkey & swiss", category: sandwich, price: 12.50,
+     ingredients: [sourdough_roll, turkey, swiss, mayo, lettuce],
+     station: counter, service_seconds: 90, shelf_life_hours: 6, par_level: 10,
+     demand_tags: [commute_driven]}
+  - {id: pastrami_rye, name: "Hot pastrami", category: sandwich, price: 14.00,
+     ingredients: [sourdough_roll, pastrami, swiss],
+     station: oven, service_seconds: 180, shelf_life_hours: 4, par_level: 8,
+     demand_tags: [commute_driven]}
+  - {id: veg_ciabatta, name: "Grilled veg ciabatta", category: sandwich, price: 11.50,
+     ingredients: [ciabatta, pesto, tomato, lettuce],
+     station: oven, service_seconds: 180, shelf_life_hours: 4, par_level: 6,
+     demand_tags: [treat_driven]}
+  - {id: hummus_wrap, name: "Hummus & tahini wrap", category: sandwich, price: 10.50,
+     ingredients: [ciabatta, hummus, tahini, lettuce, sesame_seed],
+     station: counter, service_seconds: 80, shelf_life_hours: 6, par_level: 8,
+     demand_tags: [treat_driven]}
+  - {id: lentil_soup, name: "Lentil soup", category: soup, price: 7.50,
+     ingredients: [lentil, chicken_stock],
+     station: steam, service_seconds: 45, shelf_life_hours: 8, par_level: 0,
+     demand_tags: [weather_sensitive]}
+  - {id: tomato_soup, name: "Tomato soup", category: soup, price: 7.00,
+     ingredients: [tomato, oat_milk],
+     station: steam, service_seconds: 45, shelf_life_hours: 8, par_level: 0,
+     demand_tags: [weather_sensitive]}
+  - {id: side_salad, name: "Side salad", category: side, price: 5.50,
+     ingredients: [lettuce, tomato],
+     station: counter, service_seconds: 30, shelf_life_hours: 12, par_level: 12,
+     demand_tags: [treat_driven]}
+  - {id: sesame_slaw, name: "Sesame slaw", category: side, price: 5.00,
+     ingredients: [lettuce, sesame_seed, soy_sauce],
+     station: counter, service_seconds: 30, shelf_life_hours: 12, par_level: 10,
+     demand_tags: [treat_driven]}
+
+pairs_with:
+  turkey_swiss: [side_salad, tomato_soup]
+  pastrami_rye: [sesame_slaw, lentil_soup]
+  veg_ciabatta: [side_salad]
+  hummus_wrap: [sesame_slaw]
